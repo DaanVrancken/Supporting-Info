@@ -3,9 +3,9 @@ This GitHub repository contains the input and raw output data accompanying the m
 
 **Quantitative description of strongly correlated materials by combining downfolding techniques and tensor networks**
 
-by Daan Vrancken, Simon Ganne, Daan Verraes, Tom Braeckevelt, Lukas Devos, Jutho Haegeman, and Veronique Van Speybroeck.
+by Daan Vrancken, Simon Ganne, Daan Verraes, Tom Braeckevelt, Lukas Devos, Laurens Vanderstraeten, Jutho Haegeman, and Veronique Van Speybroeck.
 
-It was published [online](https://arxiv.org/abs/2502.19588).
+It was published in the [Journal of Chemical Theory and Computation](https://pubs.acs.org/doi/10.1021/acs.jctc.5c00796).
 
 The data presented here is licensed under the CC BY-SA 4.0 international license, a copy of which can be found [here](https://creativecommons.org/licenses/by-sa/4.0/). Under this license, you can copy and redistribute the material in any medium or format as long as you give appropriate credit, provide a link to the license, and indicate if changes were made.
 
