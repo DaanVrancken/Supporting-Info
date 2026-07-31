@@ -1,0 +1,21 @@
+name = "SpinMF"
+authors = ["DaanVrancken"]
+
+[deps]
+Colors = "5ae59095-9a9b-59fe-a467-6f913c188581"
+DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
+DrWatson = "634d3b9d-ee7a-5ddf-bec9-22491ea816e1"
+HubbardTN = "31f8dd75-9f76-4da8-9aed-ce20a80dcd69"
+JLD2 = "033835bb-8acc-5ee8-8aae-3f567f8a3819"
+LaTeXStrings = "b964fa9f-0449-5b57-a5c2-d3ea65f4040f"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+MPSKit = "bb1c41ca-d63c-52ed-829e-0820dda26502"
+NearestNeighbors = "b8a86587-4115-5ab1-83bc-aa920d37bbce"
+Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
+Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
+TensorKit = "07d1fe3e-3e46-537d-9eac-e9e13d0d4cec"
+ThreadPinning = "811555cd-349b-4f26-b7bc-1f208b848042"
+
+[compat]
+DrWatson = "2.19.1"
+julia = "1.11.6"
