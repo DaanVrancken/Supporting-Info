@@ -5,7 +5,7 @@ This code base is using the [Julia Language](https://julialang.org/) and
 to make a reproducible scientific project named
 > HubbardMPS
 
-It is authored by DaanVrancken.
+It is authored by Daan Vrancken.
 
 To (locally) reproduce this project, do the following:
 
@@ -28,4 +28,7 @@ To (locally) reproduce this project, do the following:
    ```
    which auto-activate the project and enable local path handling from DrWatson.
 
-2. The code for the tensor network calculations of the three materials trans-polyacetylene (tPA), polythiophene (PT), and Sr<sub>2</sub>CuO<sub>3</sub> can be found in the folder ```scripts```. Run them with the required arguments provided as explained in the scripts. You may want to compute the ground state (which is automatically saved) first and perform a second run for the excitations.
+2. The code for the tensor network calculations of the three materials trans-polyacetylene (tPA), 
+   polythiophene (PT), and Sr<sub>2</sub>CuO<sub>3</sub> can be found in the folder ```scripts```. 
+   Run them with the required arguments provided as explained in the scripts. You may want to compute 
+   the ground state (which is automatically saved) first and perform a second run for the excitations.
