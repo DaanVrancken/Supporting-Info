@@ -33,4 +33,4 @@ To (locally) reproduce this project, do the following:
    Specifically, the data points of the phase diagram (```phasediagram.jl```), the points
    along the three different paths (```paths.jl```), and the model of the quasi-1D 
    material ```Li2CuO2.jl```. The folder ```postproc``` contains the plotting scripts for
-   figure 1.
+   figure 2.
