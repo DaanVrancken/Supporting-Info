@@ -5,7 +5,7 @@ Combined band structure (left) and projected DOS (right) figure.
 Inputs
 ------
     --gpw    converged GPAW ground-state file (used for the DOS / PDOS)
-    --bands  npz written by bands.py (DFT bands, optionally Wannier bands)
+    --bands  npz written by compute_bands.py (DFT bands, optionally Wannier bands)
 
 Usage
 -----
