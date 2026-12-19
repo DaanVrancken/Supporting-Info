@@ -1,8 +1,8 @@
 # GPAW_calculations
 
 This folder contains the input scripts for geometry relaxation and band-structure
-calculations for the material Li<sub>2</sub>CuO<sub>2</sub>. The codebase for
-performing cRPA calculations with GPAW is available upon request.
+calculations for the material Li<sub>2</sub>CuO<sub>2</sub>. We used GPAW v24.11.0. 
+The codebase for performing cRPA calculations with GPAW is available upon request.
 
 ## Optimization
 Contains input files for geometry optimization.
