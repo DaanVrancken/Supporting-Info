@@ -2,10 +2,40 @@ using DrWatson
 @quickactivate
 
 using HubbardTN, TensorKit, MPSKit
+
 using JLD2, Plots, Colors, Printf, LaTeXStrings
 
+# Publication figure settings
+# Plots.jl uses pixels for `size`; at 100 dpi, convert the requested PDF
+# width from points to pixels (1 inch = 72 pt).
+const FIGURE_WIDTH_PT = 426.79135
+const FIGURE_DPI = 100
+const FIGURE_WIDTH_PX = FIGURE_WIDTH_PT * FIGURE_DPI / 72
+
+# Prefer Arial. If it is unavailable, use a widely available sans-serif font.
+const FONT_FAMILY = let
+    fc_match = Sys.which("fc-match")
+    if fc_match === nothing
+        "sans-serif"
+    else
+        matched_font = read(`$fc_match -f "%{family}" Arial`, String)
+        occursin(r"Arial"i, matched_font) ? "Arial" :
+            (occursin(r"Liberation Sans"i, matched_font) ? "Liberation Sans" : "DejaVu Sans")
+    end
+end
+
+default(fontfamily=FONT_FAMILY, dpi=FIGURE_DPI, guidefontsize=7, tickfontsize=6, legendfontsize=6, titlefontsize=8)
+
+# Minimal change to the original palette: retain blue and olive, replace red
+# with a muted purple to avoid the red/green color-vision conflict.
+const PHASE_A_COLOR   = RGB(0.0, 0.0, 1.0)
+const PHASE_C_COLOR   = RGB(0.5, 0.5, 0.0)
+const PHASE_G_COLOR   = RGB(0.85, 0.15, 0.45)  # muted purple
+const PHASE_SP4_COLOR = RGB(0.4, 0.0, 0.4)
+const PHASE_SP8_COLOR = RGB(1.0, 0.55, 0.0)
+
 # Load the phase diagram and path plot generation functions
-include("phasediagram_plot.jl")
+include("phase_diagram.jl")
 include("path_plot.jl")
 
 # Main execution
@@ -14,7 +44,7 @@ println("Generating phase diagram plot...")
 phase_plot = let
     # Dictionary to store the lowest Free Energy (F) and phase for each (U, j1, j2)
     data = Dict{Float64, Dict{Tuple{Float64, Float64}, Tuple{Float64, Symbol}}}()
-    directory = datadir("sims_phasediagram")
+    directory = datadir("sims_intervals")
     
     # Find all .jld2 files in the target directory
     files = filter(f -> endswith(f, ".jld2"), readdir(directory, join=true))
@@ -169,11 +199,11 @@ phase_plot = let
         p = plot(xlabel=L"J_\perp/t", ylabel=L"J'_\perp/t", 
                  xlims=(0.0, 1.0), ylims=(0.0, 1.0),
                  legend=:topright, framestyle=:box,
-                 size = (300, 300),
+                 size = (187.2, 187.2),
                  left_margin   = -1Plots.mm,
                  right_margin  = 1Plots.mm,)
         
-        annotate!(((0.97, 0.07), text(latexstring("U = $(Int(U))t"), :right, 14)))
+        annotate!(((0.97, 0.07), text(latexstring("U = $(Int(U))t"), :right, 9)))
         
         # Find intersection of curve and j2 = 0.5 * j1
         j1_cross = plot_max_j1
@@ -207,26 +237,26 @@ phase_plot = let
         
         blue_poly_j1 = vcat(b_j1, reverse(b_j1), [b_j1[1]])
         blue_poly_j2 = vcat(b_j2, fill(plot_max_j2, length(b_j2)), [b_j2[1]])
-        plot!(p, Shape(blue_poly_j1, blue_poly_j2), fillalpha=0.3, color=:blue, linecolor=:transparent, label="")
+        plot!(p, Shape(blue_poly_j1, blue_poly_j2), fillalpha=0.3, color=PHASE_A_COLOR, linecolor=:transparent, label="")
 
         cross_idx = findfirst(x -> x >= j1_cross - 1e-5, b_j1)
         if cross_idx === nothing; cross_idx = 1; end
 
         red_j1 = vcat(diag_j1, b_j1[cross_idx:end], [1.0])
         red_j2 = vcat(diag_j2, b_j2[cross_idx:end], [0.0])
-        plot!(p, Shape(red_j1, red_j2), fillalpha=0.3, color=:red, linecolor=:transparent, label="")
+        plot!(p, Shape(red_j1, red_j2), fillalpha=0.3, color=PHASE_G_COLOR, linecolor=:transparent, label="")
 
         olive_j1 = vcat(diag_j1, reverse(b_j1[1:cross_idx]), [0.0])
         olive_j2 = vcat(diag_j2, reverse(b_j2[1:cross_idx]), [1.0])
-        plot!(p, Shape(olive_j1, olive_j2), fillalpha=0.3, color=:olive, linecolor=:transparent, label="")
+        plot!(p, Shape(olive_j1, olive_j2), fillalpha=0.3, color=PHASE_C_COLOR, linecolor=:transparent, label="")
 
         # Draw boundaries
-        plot!(p, b_j1, b_j2, color=:black, linewidth=2, label="")
+        plot!(p, b_j1, b_j2, color=:black, linewidth=1.25, label="")
         scatter!(p, b_j1, b_j2, xerror=err_j1, yerror=err_j2, 
-                 color=:black, markersize=4, label="")
+                 color=:black, markersize=2.5, label="")
 
-        plot!(p, diag_j1, diag_j2, color=:black, linewidth=2, label="")
-        scatter!(p, diag_j1[1:end-1], diag_j2[1:end-1], color=:black, markersize=4, label="")
+        plot!(p, diag_j1, diag_j2, color=:black, linewidth=1.25, label="")
+        scatter!(p, diag_j1[1:end-1], diag_j2[1:end-1], color=:black, markersize=2.5, label="")
 
         # Plot paths
         if any(k -> k[1] == U, keys(start_end_points))
@@ -235,8 +265,8 @@ phase_plot = let
                     start, stop = start_end_points[k]
                     x = [start[1], stop[1]]
                     y = [start[2], stop[2]]
-                    plot!(p, x, y, ls=:dot, label="", color=:white, linewidth=3)
-                    annotate!(p, stop[1]+0.02, stop[2]+0.005, text("$(k[2])", :left, 14, :white))
+                    plot!(p, x, y, ls=:dot, label="", color=:white, linewidth=1.87)
+                    annotate!(p, stop[1]+0.02, stop[2]+0.005, text("$(k[2])", :left, 8, :white))
                 end
             end
         end
@@ -261,7 +291,7 @@ phase_plot = let
                             left_margin=0Plots.mm, right_margin=2Plots.mm,
                             top_margin=0Plots.mm, bottom_margin=0Plots.mm)
 
-        entries = [(:blue, "A"), (:olive, "C"), (:red, "G")]
+        entries = [(PHASE_A_COLOR, "A"), (PHASE_C_COLOR, "C"), (PHASE_G_COLOR, "G")]
         ys     = [0.78, 0.50, 0.22].-0.05
         box_w  = 0.40
         box_h  = 0.10
@@ -275,7 +305,7 @@ phase_plot = let
                   left_margin   = 0Plots.mm,
                   right_margin  = 0Plots.mm,)
             annotate!(legend_panel, x_left + box_w/2, yc - 0.06,
-                      text(letter, :center, 12))
+                      text(letter, :center, 7))
         end
 
         combined = plot(panels..., legend_panel,
@@ -392,15 +422,15 @@ path_plot = let
         # Define phase type colors and markers
         # Note: Phase names: :FM, :AFM, :sp4, :sp8
         PHASE_COLORS = Dict(
-            :A => :blue,
-            :C => :olive,
-            :G => :red,
-            :sp4 => :purple,
-            :sp8 => :darkorange,
-            :Unknown => :gray,
+            :A => PHASE_A_COLOR,
+            :C => PHASE_C_COLOR,
+            :G => PHASE_G_COLOR,
+            :sp4 => PHASE_SP4_COLOR,
+            :sp8 => PHASE_SP8_COLOR,
+            :Unknown => RGB(0.45, 0.45, 0.45),
             # Fallbacks for raw phase names
-            :FM => :blue,
-            :AFM => :olive  # Will be mapped to C or G based on path
+            :FM => PHASE_A_COLOR,
+            :AFM => PHASE_C_COLOR  # Will be mapped to C or G based on path
         )
         
         PHASE_MARKERS = Dict(
@@ -455,7 +485,7 @@ path_plot = let
                         legend=false, framestyle=:box,
                         grid=false, minorticks=true, 
                         left_margin=0Plots.mm, right_margin=2Plots.mm,
-                        size=(300, 300))
+                        size=(187.2, 187.2))
 
             for phase_type in all_phases
                 haskey(path_dict[p], phase_type) || continue
@@ -511,8 +541,8 @@ path_plot = let
                         rs_left = rs[left_indices]
                         plot!(sp, rs_left, ms_vals_left;
                               label="", color=PHASE_COLORS[:C],
-                              linestyle=:dot, linewidth=1.5,
-                              marker=PHASE_MARKERS[:C], markersize=5,
+                              linestyle=:dot, linewidth=0.94,
+                              marker=PHASE_MARKERS[:C], markersize=3.12,
                               markeralpha=alpha, linealpha=alpha, markerstrokewidth=0.0)
                     end
                     
@@ -522,8 +552,8 @@ path_plot = let
                         rs_right = rs[right_indices]
                         plot!(sp, rs_right, ms_vals_right;
                               label="", color=PHASE_COLORS[:G],
-                              linestyle=:dot, linewidth=1.5,
-                              marker=PHASE_MARKERS[:G], markersize=5,
+                              linestyle=:dot, linewidth=0.94,
+                              marker=PHASE_MARKERS[:G], markersize=3.12,
                               markeralpha=alpha, linealpha=alpha, markerstrokewidth=0.0)
                     end
                 else
@@ -532,16 +562,16 @@ path_plot = let
                         ms_vals = [pt[4] for pt in current_pts]
                         plot!(sp, rs, ms_vals;
                               label="", color=PHASE_COLORS[effective_phase],
-                              linestyle=:dot, linewidth=1.5,
-                              marker=PHASE_MARKERS[effective_phase], markersize=5,
+                              linestyle=:dot, linewidth=0.94,
+                              marker=PHASE_MARKERS[effective_phase], markersize=3.12,
                               markeralpha=alpha, linealpha=alpha, markerstrokewidth=0.0)
                     else
                         Fs = [pt[3] for pt in current_pts]
                         plot!(sp, rs, Fs;
                               label="", color=PHASE_COLORS[effective_phase],
-                              marker=PHASE_MARKERS[effective_phase], markersize=5,
+                              marker=PHASE_MARKERS[effective_phase], markersize=3.12,
                               markeralpha=alpha, linealpha=alpha,
-                              linewidth=1.5, markerstrokewidth=0.0)
+                              linewidth=0.94, markerstrokewidth=0.0)
                     end
                 end
             end
@@ -549,10 +579,10 @@ path_plot = let
             xlims!(sp, 0, 1)
 
             if p == 1
-                vline!(sp, [0.5], color=:gray, linestyle=:dot, linewidth=1.2, label="")
+                vline!(sp, [0.5], color=:gray, linestyle=:dot, linewidth=0.75, label="")
                 label_y = 0.0
-                annotate!(sp, [(0.25, label_y, text(L"\theta=0", 12, :center, :black)),
-                               (0.75, label_y, text(L"\theta=\pi", 12, :center, :black))])
+                annotate!(sp, [(0.25, label_y, text(L"\theta=0", 8, :center, :black)),
+                               (0.75, label_y, text(L"\theta=\pi", 8, :center, :black))])
             end
 
             sp
@@ -593,14 +623,14 @@ path_plot = let
                 yc = ys[i]
                 scatter!(legend_panel, [0.5], [yc];
                          color=PHASE_COLORS[phase_type], marker=PHASE_MARKERS[phase_type],
-                         markersize=6, markerstrokewidth=0.0, label="", markeralpha=alpha, linealpha=alpha)
-                annotate!(legend_panel, 0.5, yc - text_offset, text(PHASE_LABELS[phase_type], :center, 9))
+                         markersize=3.74, markerstrokewidth=0.0, label="", markeralpha=alpha, linealpha=alpha)
+                annotate!(legend_panel, 0.5, yc - text_offset, text(PHASE_LABELS[phase_type], :center, 6))
             end
         end
 
         fig = plot(subplots..., legend_panel;
                    layout=grid(1, 4, widths=[1/3.05, 1/3.05, 1/3.05, 0.05/3.05]),
-                   size=(950, 300),
+                   size=(592.77, 187.2),
                    plot_titlefontsize=13,
                    left_margin=[3Plots.mm 0Plots.mm 0Plots.mm 0Plots.mm],
                    right_margin=1Plots.mm,
@@ -613,18 +643,19 @@ end
 
 println("Combining plots vertically...")
 # Add labels to individual plots before combining
-annotate!(phase_plot, (-0.28, 0.96, text("(a)", 18, :left, :black, :bold)), subplot=1)
-annotate!(path_plot, (-0.39, 0.85, text("(b)", 18, :left, :black, :bold)), subplot=1)
+# annotate!(phase_plot, (-0.28, 0.96, text("(a)", 18, :left, :black, :bold)), subplot=1)
+# annotate!(path_plot, (-0.39, 0.85, text("(b)", 18, :left, :black, :bold)), subplot=1)
 
 # Combine the two plots vertically
 final_fig = plot(
     phase_plot,
     path_plot,
     layout=grid(2, 1, heights=[0.5, 0.5]),
-    size=(950, 700)
+    size=(FIGURE_WIDTH_PX, 700 * FIGURE_WIDTH_PX / 950),
+    dpi=FIGURE_DPI
 )
 
 # Save the combined figure
-output_file = plotsdir("phasediagram_total.pdf")
+output_file = plotsdir("phasediagram.pdf")
 savefig(final_fig, output_file)
 println("Saved combined figure to $output_file")
